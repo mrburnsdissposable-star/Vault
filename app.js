@@ -16,6 +16,9 @@
   const KDF_ITERATIONS = 600000;
   const FORMAT = 'homevault';
   const CLIPBOARD_CLEAR_MS = 30000;
+  // Present when running inside the Android app (see android/.../MainActivity.java).
+  const NATIVE = typeof window.AndroidBridge === 'object' ? window.AndroidBridge : null;
+  const APK_URL = 'https://github.com/mrburnsdissposable-star/Vault/releases/latest/download/Vault.apk';
 
   // ---------- i18n ----------
   const STR = {
@@ -103,6 +106,10 @@
       breachFail: 'Could not reach the leak database. Check your internet connection.',
       pwHistory: 'Previous passwords', showHistory: 'Show previous passwords',
       untitled: 'Untitled',
+      autofill: 'Autofill', autofillDesc: 'Lets Vault fill in your logins in other apps and in browsers.',
+      autofillOn: 'Vault is your autofill service.', autofillOff: 'Autofill is turned off.', autofillBtn: 'Turn on autofill',
+      autofillChrome: 'If you use Chrome, also open Chrome\'s settings, tap Autofill services and choose to autofill using another service.',
+      androidApp: 'Android app', androidAppDesc: 'Get the Android app to fill in your passwords automatically in other apps.', download: 'Download',
       locked: 'Locked',
       confirm: 'Confirm',
       items: (n) => `${n} item${n === 1 ? '' : 's'}`,
@@ -191,6 +198,10 @@
       breachFail: 'Kunne ikke få forbindelse til databasen. Tjek din internetforbindelse.',
       pwHistory: 'Tidligere adgangskoder', showHistory: 'Vis tidligere adgangskoder',
       untitled: 'Uden navn',
+      autofill: 'Autoudfyld', autofillDesc: 'Lader Vault udfylde dine logins i andre apps og i browsere.',
+      autofillOn: 'Vault udfylder dine logins automatisk.', autofillOff: 'Autoudfyld er slået fra.', autofillBtn: 'Slå autoudfyld til',
+      autofillChrome: 'Bruger du Chrome, skal du også åbne Chromes indstillinger og vælge, at der skal autoudfyldes med en anden tjeneste.',
+      androidApp: 'Android-app', androidAppDesc: 'Hent Android-appen, så dine adgangskoder kan blive udfyldt automatisk i andre apps.', download: 'Hent',
       locked: 'Låst',
       confirm: 'Bekræft',
       items: (n) => `${n} ${n === 1 ? 'element' : 'elementer'}`,
@@ -259,7 +270,9 @@
   function emptyData() { return { items: [], settings: { autoLockMin: 5 }, created: Date.now(), lastBackup: 0 }; }
   async function persist() {
     const blob = await sealWith(S.key, S.salt, S.iterations, S.data);
-    localStorage.setItem(STORE_KEY, JSON.stringify(blob));
+    const json = JSON.stringify(blob);
+    localStorage.setItem(STORE_KEY, json);
+    if (NATIVE) { try { NATIVE.vaultUpdated(json); } catch (_) {} }
   }
   function lock() {
     S = null;
@@ -283,6 +296,7 @@
   // ---------- clipboard ----------
   let clipTimer = null;
   async function copyText(text) {
+    if (NATIVE) { NATIVE.copy(String(text ?? '')); toast(t('copied')); return; }
     try {
       await navigator.clipboard.writeText(text);
       toast(t('copied'));
@@ -893,6 +907,10 @@
       ${showInstall ? `<div class="section-title">${t('install')}</div><div class="card">
         <div class="setting"><span style="color:var(--accent)">${I.phone}</span><div class="grow"><div>${t('installDesc')}</div>${isIos() && !deferredInstall ? `<div class="desc">${t('installIos')}</div>` : ''}</div>
         ${deferredInstall ? `<button class="btn" id="install">${t('install')}</button>` : ''}</div></div>` : ''}
+      ${NATIVE ? autofillCard() : ''}
+      ${!NATIVE && /android/i.test(navigator.userAgent) ? `<div class="section-title">${t('androidApp')}</div><div class="card">
+        <div class="setting"><span style="color:var(--accent)">${I.phone}</span><div class="grow">${t('androidAppDesc')}</div>
+        <a class="btn" href="${APK_URL}" rel="noopener">${t('download')}</a></div></div>` : ''}
       <div class="section-title">${t('mode')}</div>
       <div class="card">${modeChoice()}</div>
       <div class="section-title">${t('security')}</div>
@@ -916,6 +934,7 @@
       <div class="card"><p style="margin:0 0 8px">${t('aboutText')}</p><p class="hint" style="margin:0">${t('items', S.data.items.length)}</p>
         <button class="linkrow danger" id="wipe">${I.trash}<span>${t('deleteVault')}</span></button></div>`);
     bindLang(); bindModeChoice(true);
+    const af = $('#autofill'); if (af) af.onclick = () => NATIVE.openAutofillSettings();
     const ib = $('#install'); if (ib) ib.onclick = async () => { deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; render(); };
     $('#al').onchange = async (e) => { st.autoLockMin = +e.target.value; await persist(); toast(t('saved')); };
     $('#lk').onclick = lock;
@@ -926,8 +945,17 @@
     $('#wipe').onclick = async () => {
       const word = prefs.lang === 'da' ? 'SLET' : 'DELETE';
       if (!(await confirmModal({ title: t('deleteVaultQ'), text: t('deleteVaultText'), okText: t('delete'), danger: true, typeToConfirm: word }))) return;
-      localStorage.removeItem(STORE_KEY); S = null; render();
+      localStorage.removeItem(STORE_KEY); if (NATIVE) NATIVE.vaultUpdated(''); S = null; render();
     };
+  }
+
+  function autofillCard() {
+    let on = false; try { on = NATIVE.isAutofillEnabled(); } catch (_) {}
+    return `<div class="section-title">${t('autofill')}</div><div class="card">
+      <div class="setting"><span style="color:${on ? 'var(--ok)' : 'var(--muted)'}">${I.key}</span>
+        <div class="grow"><div>${on ? t('autofillOn') : t('autofillOff')}</div><div class="desc">${t('autofillDesc')}</div></div>
+        ${on ? '' : `<button class="btn" id="autofill">${t('autofillBtn')}</button>`}</div>
+      <p class="hint" style="margin:0 0 6px">${t('autofillChrome')}</p></div>`;
   }
 
   function changeMasterPassword() {
@@ -961,6 +989,7 @@
     const blob = await sealWith(S.key, S.salt, S.iterations, S.data);
     const d = new Date();
     const name = `vault-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+    if (NATIVE) { NATIVE.saveFile(name, JSON.stringify(blob)); if (ui.view === 'settings' || ui.view === 'list') render(); return; }
     const file = new Blob([JSON.stringify(blob)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(file); a.download = name;
@@ -1098,12 +1127,23 @@
   function requestPersistentStorage() { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
 
   // ---------- service worker ----------
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  if (!NATIVE && 'serviceWorker' in navigator && location.protocol !== 'file:') {
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
 
   // Keep the encrypted vault in sync if another tab changes it.
   addEventListener('storage', (e) => { if (e.key === STORE_KEY && S) lock(); });
+
+  // Android back button: close dialogs and step back before leaving the app.
+  window.__androidBack = () => {
+    if ($('#modal-root').innerHTML) { closeModal(); return true; }
+    if (S && ui.view === 'edit') { const b = $('#back'); if (b) { b.click(); return true; } }
+    if (S && ui.view !== 'list') { go('list'); return true; }
+    return false;
+  };
+  if (NATIVE) { const raw = localStorage.getItem(STORE_KEY); if (raw) { try { NATIVE.vaultUpdated(raw); } catch (_) {} } }
+  // Refresh the autofill status when coming back from Android settings.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && NATIVE && S && ui.view === 'settings') render(); });
 
   render();
 })();

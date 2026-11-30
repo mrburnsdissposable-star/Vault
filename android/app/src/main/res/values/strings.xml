@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vault</string>
+    <string name="unlock_title">Unlock Vault</string>
+    <string name="unlock_to_fill">Unlock Vault to fill in</string>
+    <string name="tap_to_unlock">Tap to unlock with your master password</string>
+    <string name="master_password">Master password</string>
+    <string name="unlock">Unlock</string>
+    <string name="cancel">Cancel</string>
+    <string name="unlocking">Unlocking…</string>
+    <string name="wrong_password">Wrong master password. Try again.</string>
+    <string name="no_vault">Open the Vault app and create or restore your vault first.</string>
+    <string name="filling_for">Filling in for %1$s</string>
+    <string name="saved_file">Backup saved.</string>
+    <string name="save_failed">Could not save the file.</string>
+</resources>

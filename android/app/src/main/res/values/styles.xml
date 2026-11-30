@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">#0f766e</item>
+        <item name="android:colorAccent">#0f766e</item>
+        <item name="android:statusBarColor">#f4f6f8</item>
+        <item name="android:navigationBarColor">#ffffff</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/bg</item>
+    </style>
+    <style name="AuthTheme" parent="@android:style/Theme.Material.Light.Dialog.NoActionBar">
+        <item name="android:colorAccent">#0f766e</item>
+        <item name="android:windowCloseOnTouchOutside">false</item>
+    </style>
+    <color name="bg">#f4f6f8</color>
+</resources>

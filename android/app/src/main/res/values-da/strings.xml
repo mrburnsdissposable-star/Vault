@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unlock_title">Lås Vault op</string>
+    <string name="unlock_to_fill">Lås Vault op for at udfylde</string>
+    <string name="tap_to_unlock">Tryk for at låse op med din hovedadgangskode</string>
+    <string name="master_password">Hovedadgangskode</string>
+    <string name="unlock">Lås op</string>
+    <string name="cancel">Annuller</string>
+    <string name="unlocking">Låser op…</string>
+    <string name="wrong_password">Forkert hovedadgangskode. Prøv igen.</string>
+    <string name="no_vault">Åbn Vault-appen, og opret eller gendan din boks først.</string>
+    <string name="filling_for">Udfylder for %1$s</string>
+    <string name="saved_file">Backuppen er gemt.</string>
+    <string name="save_failed">Filen kunne ikke gemmes.</string>
+</resources>

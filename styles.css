@@ -203,7 +203,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .setting select { width: auto; padding: 8px 10px; }
 .linkrow { width: 100%; text-align: left; border: 0; background: none; padding: 14px 0; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
 .linkrow:last-child { border-bottom: 0; }
-.linkrow svg { width: 20px; height: 20px; color: var(--muted); }
+.linkrow svg { width: 20px; height: 20px; color: var(--muted); flex-shrink: 0; }
 .linkrow.danger { color: var(--danger); }
 .linkrow.danger svg { color: var(--danger); }
 

@@ -31,6 +31,19 @@ A free, private password manager that runs in the browser and installs like an a
 - **Android / Chrome / Edge**: open the site, then Settings → Install app (or the install icon in the address bar).
 - **iPhone / iPad**: open the site in Safari, tap Share → Add to Home Screen. Do this so iOS keeps the vault stored.
 
+## Android app and autofill
+
+The `android/` folder wraps the same web app in a small Android app (no internet needed, no dependencies)
+and adds an Android autofill service, so logins can be filled in other apps and in browsers that support
+third-party autofill. The autofill service only ever stores the encrypted vault; it asks for the master
+password and keeps the unlocked logins in memory for 5 minutes at most.
+
+Every push to `main` builds a signed APK with GitHub Actions and publishes it as a release:
+<https://github.com/mrburnsdissposable-star/Vault/releases/latest/download/Vault.apk>
+
+Signing needs two repository secrets: `ANDROID_KEYSTORE_B64` (the keystore, base64) and
+`ANDROID_KEYSTORE_PASSWORD`. Without them the workflow only checks that the app builds.
+
 ## Moving passwords between devices
 
 On the first device: Settings → Download encrypted backup. Send the file to the other device
