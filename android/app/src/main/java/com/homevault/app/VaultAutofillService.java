@@ -14,6 +14,8 @@ import android.service.autofill.FillRequest;
 import android.service.autofill.FillResponse;
 import android.service.autofill.SaveCallback;
 import android.service.autofill.SaveRequest;
+import android.service.autofill.SaveInfo;
+import android.os.Build;
 import android.view.autofill.AutofillId;
 import android.view.autofill.AutofillValue;
 import android.widget.RemoteViews;
@@ -60,19 +62,52 @@ public class VaultAutofillService extends AutofillService {
                     PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_MUTABLE).getIntentSender();
 
             RemoteViews pres = presentation(this, getString(R.string.unlock_to_fill), getString(R.string.tap_to_unlock));
-            FillResponse response = new FillResponse.Builder()
-                    .setAuthentication(fields.allIds(), sender, pres)
-                    .build();
-            callback.onSuccess(response);
+            FillResponse.Builder rb = new FillResponse.Builder().setAuthentication(fields.allIds(), sender, pres);
+            SaveInfo si = saveInfo(fields.usernameIds, fields.passwordIds);
+            if (si != null) rb.setSaveInfo(si);
+            callback.onSuccess(rb.build());
         } catch (Exception e) {
             callback.onSuccess(null);
         }
     }
 
+    /** Android asks this after the user submits a login form: open Vault and offer to save it there. */
     @Override
     public void onSaveRequest(SaveRequest request, SaveCallback callback) {
-        // Saving new logins is done in the Vault app itself.
-        callback.onSuccess();
+        try {
+            List<FillContext> contexts = request.getFillContexts();
+            FieldParser f = FieldParser.parse(contexts.get(contexts.size() - 1).getStructure());
+            if (f.passwordValue.isEmpty() || getPackageName().equals(f.packageName)) { callback.onSuccess(); return; }
+            Intent i = new Intent(this, MainActivity.class);
+            i.putExtra(MainActivity.EXTRA_SAVE_USER, f.usernameValue);
+            i.putExtra(MainActivity.EXTRA_SAVE_PASS, f.passwordValue);
+            i.putExtra(MainActivity.EXTRA_SAVE_URL, f.webDomain.isEmpty() ? "" : "https://" + f.webDomain);
+            i.putExtra(MainActivity.EXTRA_SAVE_TITLE, f.webDomain.isEmpty() ? appLabel(f.packageName) : VaultCrypto.hostOf(f.webDomain));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                IntentSender s = PendingIntent.getActivity(this, REQUEST_CODES.getAndIncrement(), i,
+                        PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_CANCEL_CURRENT).getIntentSender();
+                callback.onSuccess(s);
+            } else {
+                startActivity(i);
+                callback.onSuccess();
+            }
+        } catch (Exception e) {
+            callback.onSuccess();
+        }
+    }
+
+    private String appLabel(String pkg) {
+        try { return getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg, 0)).toString(); }
+        catch (Exception e) { return ""; }
+    }
+
+    static SaveInfo saveInfo(List<AutofillId> userIds, List<AutofillId> passIds) {
+        if (passIds.isEmpty()) return null;
+        int type = SaveInfo.SAVE_DATA_TYPE_PASSWORD | (userIds.isEmpty() ? 0 : SaveInfo.SAVE_DATA_TYPE_USERNAME);
+        SaveInfo.Builder b = new SaveInfo.Builder(type, passIds.toArray(new AutofillId[0]));
+        if (!userIds.isEmpty()) b.setOptionalIds(userIds.toArray(new AutofillId[0]));
+        return b.build();
     }
 
     static RemoteViews presentation(Context ctx, String title, String subtitle) {
@@ -98,7 +133,9 @@ public class VaultAutofillService extends AutofillService {
             if (!l.password.isEmpty()) for (AutofillId id : passIds) { db.setValue(id, AutofillValue.forText(l.password)); any = true; }
             if (any) { rb.addDataset(db.build()); n++; }
         }
-        if (n == 0) return null;
+        SaveInfo si = saveInfo(userIds, passIds);
+        if (si != null) rb.setSaveInfo(si);
+        if (n == 0 && si == null) return null;
         return rb.build();
     }
 

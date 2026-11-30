@@ -1,5 +1,5 @@
 // Offline support: caches the app files only. The vault itself lives in localStorage, never in this cache.
-const CACHE = 'vault-v4';
+const CACHE = 'vault-v5';
 const FILES = ['./', 'index.html', 'app.js', 'styles.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

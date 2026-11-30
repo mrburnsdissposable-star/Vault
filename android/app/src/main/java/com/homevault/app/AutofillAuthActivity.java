@@ -86,6 +86,13 @@ public class AutofillAuthActivity extends Activity {
         blp.topMargin = dp(8);
         root.addView(buttons, blp);
 
+        if (BioHelper.enabled(this)) {
+            Button bio = new Button(this, null, android.R.attr.borderlessButtonStyle);
+            bio.setText(R.string.bio_button);
+            bio.setOnClickListener(v -> unlockWithBiometric());
+            buttons.addView(bio, 0);
+        }
+
         setContentView(root);
         setFinishOnTouchOutside(false);
 
@@ -93,9 +100,19 @@ public class AutofillAuthActivity extends Activity {
             error.setText(R.string.no_vault);
             input.setEnabled(false);
             unlock.setEnabled(false);
+        } else if (BioHelper.enabled(this)) {
+            unlockWithBiometric();
         } else {
             input.requestFocus();
         }
+    }
+
+    private void unlockWithBiometric() {
+        BioHelper.unlock(this, getString(R.string.unlock_title), getString(R.string.cancel), (secret) -> {
+            if (secret == null) { input.requestFocus(); return; }
+            input.setText(secret);
+            tryUnlock();
+        });
     }
 
     private void tryUnlock() {

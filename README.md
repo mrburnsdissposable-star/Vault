@@ -44,6 +44,19 @@ Every push to `main` builds a signed APK with GitHub Actions and publishes it as
 Signing needs two repository secrets: `ANDROID_KEYSTORE_B64` (the keystore, base64) and
 `ANDROID_KEYSTORE_PASSWORD`. Without them the workflow only checks that the app builds.
 
+## PC browser extension (Chrome / Edge)
+
+The `extension/` folder is a Manifest V3 extension. Its popup unlocks the vault and fills logins into the
+current page (or press Ctrl+Shift+L). Unlocked logins live only in `chrome.storage.session` (memory) and
+lock automatically. "Open full Vault" opens the complete app inside the extension. Each release includes
+`Vault-extension.zip`: unzip it, open `chrome://extensions`, turn on Developer mode and choose Load unpacked.
+
+## Sync
+
+Settings → Sync lets each device use one encrypted sync file, for example in a Google Drive folder.
+On a computer this uses Chrome/Edge's file access; on Android it uses the system file picker, which
+includes Google Drive. Changes are merged item by item, newest wins, and deletions carry over.
+
 ## Moving passwords between devices
 
 On the first device: Settings → Download encrypted backup. Send the file to the other device

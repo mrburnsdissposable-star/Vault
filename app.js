@@ -18,6 +18,10 @@
   const CLIPBOARD_CLEAR_MS = 30000;
   // Present when running inside the Android app (see android/.../MainActivity.java).
   const NATIVE = typeof window.AndroidBridge === 'object' ? window.AndroidBridge : null;
+  // Present when the full app runs inside the Chrome/Edge extension (extension/app/index.html).
+  // (globalThis: this file has its own function named chrome() for the page layout.)
+  const EXT = (() => { const c = globalThis.chrome; return c && c.runtime && c.runtime.id && c.storage ? c : null; })();
+  const EXT_URL = 'https://github.com/mrburnsdissposable-star/Vault/releases/latest/download/Vault-extension.zip';
   const APK_URL = 'https://github.com/mrburnsdissposable-star/Vault/releases/latest/download/Vault.apk';
 
   // ---------- i18n ----------
@@ -109,7 +113,33 @@
       autofill: 'Autofill', autofillDesc: 'Lets Vault fill in your logins in other apps and in browsers.',
       autofillOn: 'Vault is your autofill service.', autofillOff: 'Autofill is turned off.', autofillBtn: 'Turn on autofill',
       autofillChrome: 'If you use Chrome, also open Chrome\'s settings, tap Autofill services and choose to autofill using another service.',
+      extTitle: 'Browser extension', extDesc: 'Fill in your passwords on websites in Chrome or Edge. Unzip the file, open chrome://extensions, turn on Developer mode and choose "Load unpacked".',
       androidApp: 'Android app', androidAppDesc: 'Get the Android app to fill in your passwords automatically in other apps.', download: 'Download',
+      sync: 'Sync', syncOn: 'Syncing with', syncNow: 'Sync now', syncOff: 'Stop syncing on this device',
+      syncDesc: 'Keep your phone and computer up to date automatically. Pick one sync file in your Google Drive (or OneDrive/Dropbox) folder on each device. The file is encrypted with your master password, just like a backup.',
+      syncNew: 'Create sync file', syncExisting: 'Use existing file',
+      syncing: 'Syncing…', syncedAt: 'Last synced at', syncFailed: 'Sync failed. Check that the file is still there.',
+      syncBadFile: 'That file is not a Vault sync file.',
+      syncNeedsPw: 'The sync file uses a different master password. Tap here to enter it.',
+      syncNeedsPermission: 'Tap here to let Vault open your sync file again.',
+      syncPwQ: 'Unlock sync file', syncPwText: 'This sync file was saved with a different master password. Enter it to sync. From then on, this device uses that master password too.',
+      bioTitle: 'Fingerprint or face unlock', bioDesc: 'Unlock with your fingerprint or face instead of typing your master password.',
+      bioEnableText: 'Enter your master password once to turn this on.', bioOn: 'Fingerprint unlock is on.', bioOff: 'Fingerprint unlock is off.',
+      bioUnlock: 'Unlock with fingerprint', bioReenable: 'Turn fingerprint unlock on again with your new master password.',
+      esTitle: 'Vault emergency sheet', esCreated: 'Made on', esMenu: 'Print emergency sheet', esMenuDesc: 'A paper sheet with everything needed to get back into your vault.',
+      esIntro: 'Keep this sheet somewhere safe at home, for example with your important papers. With it, you or someone you trust can get back into your passwords.',
+      esWhere: 'Where to open Vault', esWhereNote: 'On Android you can also use the Vault app.',
+      esPwNote: 'Write your master password by hand. Never save it in a file or email it.',
+      esBackups: 'Where my backup files are', esHowTitle: 'How to get back in',
+      esHow: ['Open the Vault address above on a phone or computer.', 'If the vault is already there, enter the master password.', 'On a new device, tap "Restore from a backup file instead" and pick your newest backup file.', 'Enter the master password from this sheet.'],
+      esKeep: 'Anyone with this sheet and a backup file can open the vault, so store it like you would store a house key.',
+      esPrint: 'Print',
+      saveLoginQ: 'Save this login in Vault?', updateLoginQ: 'Update the password in Vault?', notNow: 'Not now', update: 'Update',
+      breachAlerts: 'Leak alerts', breachAlertsDesc: 'Check once a week if any of your passwords show up in known data leaks.',
+      breachBanner: (n) => `${n} of your passwords ${n === 1 ? 'has' : 'have'} shown up in a data leak. Tap to see which.`,
+      backupRemind: 'Backup reminder', backupRemindDesc: 'Remind me to download a backup', never2: 'Never', days: (n) => n === 7 ? 'Every week' : n === 14 ? 'Every 2 weeks' : 'Every month',
+      attachments: 'Attachments', addFile: 'Add file', fileTooBig: (m) => `Files can be at most ${m}.`, filesFull: (m) => `Attachments can take up at most ${m} in total.`,
+      storageFull: 'Your vault is too big to save on this device. Remove some attachments.',
       locked: 'Locked',
       confirm: 'Confirm',
       items: (n) => `${n} item${n === 1 ? '' : 's'}`,
@@ -201,7 +231,33 @@
       autofill: 'Autoudfyld', autofillDesc: 'Lader Vault udfylde dine logins i andre apps og i browsere.',
       autofillOn: 'Vault udfylder dine logins automatisk.', autofillOff: 'Autoudfyld er slået fra.', autofillBtn: 'Slå autoudfyld til',
       autofillChrome: 'Bruger du Chrome, skal du også åbne Chromes indstillinger og vælge, at der skal autoudfyldes med en anden tjeneste.',
+      extTitle: 'Browserudvidelse', extDesc: 'Udfyld dine adgangskoder på hjemmesider i Chrome eller Edge. Pak filen ud, åbn chrome://extensions, slå Udviklertilstand til, og vælg "Indlæs upakket".',
       androidApp: 'Android-app', androidAppDesc: 'Hent Android-appen, så dine adgangskoder kan blive udfyldt automatisk i andre apps.', download: 'Hent',
+      sync: 'Synkronisering', syncOn: 'Synkroniserer med', syncNow: 'Synkronisér nu', syncOff: 'Stop synkronisering på denne enhed',
+      syncDesc: 'Hold din telefon og din computer opdateret automatisk. Vælg én synkroniseringsfil i din Google Drev-mappe (eller OneDrive/Dropbox) på hver enhed. Filen er krypteret med din hovedadgangskode, præcis som en backup.',
+      syncNew: 'Opret synkroniseringsfil', syncExisting: 'Brug en eksisterende fil',
+      syncing: 'Synkroniserer…', syncedAt: 'Sidst synkroniseret kl.', syncFailed: 'Synkroniseringen mislykkedes. Tjek, at filen stadig findes.',
+      syncBadFile: 'Filen er ikke en Vault-synkroniseringsfil.',
+      syncNeedsPw: 'Synkroniseringsfilen bruger en anden hovedadgangskode. Tryk her for at skrive den.',
+      syncNeedsPermission: 'Tryk her for at give Vault lov til at åbne din synkroniseringsfil igen.',
+      syncPwQ: 'Lås synkroniseringsfilen op', syncPwText: 'Synkroniseringsfilen er gemt med en anden hovedadgangskode. Skriv den for at synkronisere. Derefter bruger denne enhed også den hovedadgangskode.',
+      bioTitle: 'Lås op med fingeraftryk eller ansigt', bioDesc: 'Lås op med dit fingeraftryk eller ansigt i stedet for at skrive din hovedadgangskode.',
+      bioEnableText: 'Skriv din hovedadgangskode én gang for at slå det til.', bioOn: 'Oplåsning med fingeraftryk er slået til.', bioOff: 'Oplåsning med fingeraftryk er slået fra.',
+      bioUnlock: 'Lås op med fingeraftryk', bioReenable: 'Slå oplåsning med fingeraftryk til igen med din nye hovedadgangskode.',
+      esTitle: 'Vault-nødark', esCreated: 'Lavet den', esMenu: 'Udskriv nødark', esMenuDesc: 'Et ark papir med alt, hvad der skal til for at komme ind i din boks igen.',
+      esIntro: 'Opbevar arket et sikkert sted derhjemme, f.eks. sammen med dine vigtige papirer. Med det kan du eller en, du stoler på, komme ind til dine adgangskoder igen.',
+      esWhere: 'Her åbner du Vault', esWhereNote: 'På Android kan du også bruge Vault-appen.',
+      esPwNote: 'Skriv din hovedadgangskode i hånden. Gem den aldrig i en fil, og send den aldrig på mail.',
+      esBackups: 'Her ligger mine backupfiler', esHowTitle: 'Sådan kommer du ind igen',
+      esHow: ['Åbn Vault-adressen ovenfor på en telefon eller computer.', 'Hvis boksen allerede er der, skal du skrive hovedadgangskoden.', 'På en ny enhed trykker du på "Gendan fra en backupfil i stedet" og vælger den nyeste backupfil.', 'Skriv hovedadgangskoden fra dette ark.'],
+      esKeep: 'Alle med dette ark og en backupfil kan åbne boksen, så pas på det, ligesom du passer på din husnøgle.',
+      esPrint: 'Udskriv',
+      saveLoginQ: 'Vil du gemme dette login i Vault?', updateLoginQ: 'Vil du opdatere adgangskoden i Vault?', notNow: 'Ikke nu', update: 'Opdater',
+      breachAlerts: 'Advarsler om læk', breachAlertsDesc: 'Tjek en gang om ugen, om nogle af dine adgangskoder er dukket op i kendte datalæk.',
+      breachBanner: (n) => `${n} af dine adgangskoder er dukket op i et datalæk. Tryk for at se hvilke.`,
+      backupRemind: 'Påmindelse om backup', backupRemindDesc: 'Mind mig om at downloade en backup', never2: 'Aldrig', days: (n) => n === 7 ? 'Hver uge' : n === 14 ? 'Hver 14. dag' : 'Hver måned',
+      attachments: 'Vedhæftede filer', addFile: 'Tilføj fil', fileTooBig: (m) => `En fil må højst fylde ${m}.`, filesFull: (m) => `Vedhæftede filer må højst fylde ${m} i alt.`,
+      storageFull: 'Din boks er for stor til at blive gemt på denne enhed. Fjern nogle vedhæftede filer.',
       locked: 'Låst',
       confirm: 'Bekræft',
       items: (n) => `${n} ${n === 1 ? 'element' : 'elementer'}`,
@@ -268,17 +324,22 @@
 
   const storedBlob = () => safeJson(localStorage.getItem(STORE_KEY));
   function emptyData() { return { items: [], settings: { autoLockMin: 5 }, created: Date.now(), lastBackup: 0 }; }
-  async function persist() {
+  async function persist({ fromSync = false } = {}) {
     const blob = await sealWith(S.key, S.salt, S.iterations, S.data);
     const json = JSON.stringify(blob);
-    localStorage.setItem(STORE_KEY, json);
+    try { localStorage.setItem(STORE_KEY, json); }
+    catch (e) { toast(t('storageFull')); throw e; }
     if (NATIVE) { try { NATIVE.vaultUpdated(json); } catch (_) {} }
+    if (EXT) { try { EXT.storage.local.set({ vault: json }); } catch (_) {} }
+    if (!fromSync) scheduleSync();
   }
   function lock() {
     S = null;
     clearInterval(totpTimer);
     ui.view = 'list'; ui.itemId = null; ui.query = ''; ui.revealed = false; ui.breaches = null; ui.gen = null;
     closeModal();
+    sync.needsPassword = false; sync.altKeys = [];
+    document.body.classList.remove('show-sheet');
     render();
   }
 
@@ -382,6 +443,8 @@
     card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>',
     user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
     shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>',
+    finger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v3a7 7 0 0 1-1 3.5M8.5 7.5A5 5 0 0 1 17 11v2M7 11a5 5 0 0 1 .3-1.7M7 14.5V11M17 16.5c-.3 1.3-.8 2.5-1.5 3.5M12 7a4 4 0 0 0-4 4v3a10 10 0 0 1-1 4.5M5 5.5A9 9 0 0 1 21 11v1"/></svg>',
+    clip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg>',
     globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
   };
   const LOGO = '<svg class="logo" viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#0f766e"/><rect x="26" y="42" width="44" height="34" rx="7" fill="#fff"/><path d="M34 42V33a14 14 0 0 1 28 0v9" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="48" cy="57" r="5" fill="#0f766e"/><rect x="45.5" y="58" width="5" height="10" rx="2.5" fill="#0f766e"/></svg>';
@@ -487,7 +550,7 @@
       await persist();
       requestPersistentStorage();
       if (!prefs.mode) { prefs.mode = 'simple'; savePrefs(); }
-      lastActive = Date.now();
+      afterUnlock();
       go('list');
     };
   }
@@ -520,8 +583,18 @@
         ${pwField('pw', t('masterPw'), { autocomplete: 'current-password' })}
         <p class="error" id="err"></p>
         <button class="btn block" id="go" data-label="${t('unlockBtn')}">${t('unlockBtn')}</button>
+        ${bio && bio.enabled() ? `<button type="button" class="btn secondary block" id="bio" style="margin-top:10px">${I.finger} ${t('bioUnlock')}</button>` : ''}
       </form>${langPicker()}</div></div>`;
     bindPwToggles(); bindLang();
+    const bb = $('#bio');
+    if (bb) {
+      const viaBio = async () => {
+        const secret = await bio.unlock(); if (!secret) return;
+        $('#pw').value = secret; $('#f').requestSubmit();
+      };
+      bb.onclick = viaBio;
+      if (!ui.bioTried) { ui.bioTried = true; setTimeout(viaBio, 250); }
+    }
     const pw = $('#pw'); pw.focus();
     $('#f').onsubmit = async (e) => {
       e.preventDefault();
@@ -530,8 +603,7 @@
         const blob = storedBlob();
         if (!validBlob(blob)) throw new Error('corrupt');
         S = await unlockBlob(pw.value, blob);
-        S.data.settings = Object.assign({ autoLockMin: 5 }, S.data.settings);
-        lastActive = Date.now();
+        afterUnlock();
         go('list');
       } catch (_) {
         busy(btn, false); $('#err').textContent = t('wrongPw'); pw.select();
@@ -636,20 +708,28 @@
   }
   function backupOverdue() {
     const d = S.data; if (!d.items.length) return false;
+    const days = d.settings.backupDays ?? 14;
+    if (!days) return false;
+    // A working sync file is an up-to-date encrypted copy, so no reminder is needed.
+    if (sync.last && !sync.error) return false;
     const ref = d.lastBackup || d.created || 0;
-    return Date.now() - ref > 14 * 864e5;
+    return Date.now() - ref > days * 864e5;
   }
   function renderList() {
     const adv = isAdv();
     const chips = [['all', t('all')], ['login', t('logins')], ['note', t('notes')], ['card', t('cards')], ['identity', t('identities')], ['fav', t('favorites')]];
     const fl = folders();
     chrome(t('vault'), `
+      ${syncBannerHtml()}
+      ${breachedItems().length ? `<button class="warnbox danger-box" id="breach" style="width:100%;text-align:left;border:0">${esc(t('breachBanner', breachedItems().length))}</button>` : ''}
       ${backupOverdue() ? `<button class="warnbox" id="bk" style="width:100%;text-align:left;border:0">${t('backupReminder')}</button>` : ''}
       <label class="search">${I.search}<span class="sr-only">${t('search')}</span><input id="q" type="search" placeholder="${t('search')}" value="${esc(ui.query)}" autocomplete="off"></label>
       ${adv ? `<div class="chips">${chips.map(([k, l]) => `<button class="chip ${ui.filter === k ? 'active' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
       ${fl.length ? `<select id="folder" style="margin-bottom:12px" aria-label="${t('folder')}"><option value="">${t('allFolders')}</option>${fl.map((f) => `<option${ui.folder === f ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>` : ''}` : ''}
       <div id="items"></div>`, { fab: true });
     const bk = $('#bk'); if (bk) bk.onclick = exportBackup;
+    const br = $('#breach'); if (br) br.onclick = () => { if (!isAdv()) { prefs.mode = 'advanced'; savePrefs(); } go('health'); };
+    bindSyncBanner();
     $('#fab').onclick = () => adv ? newItemChooser() : go('edit', { itemId: null, newType: 'login' });
     $$('[data-f]').forEach((b) => b.onclick = () => { ui.filter = b.dataset.f; renderList(); });
     const fs = $('#folder'); if (fs) fs.onchange = () => { ui.folder = fs.value; drawItems(); };
@@ -723,6 +803,9 @@
       ${rows.length ? `<div class="card">${rows.join('')}</div>` : ''}
       ${it.type === 'login' && it.password ? `<div class="card"><div class="k" style="font-size:12px;font-weight:600;color:var(--muted)">${t('password').toUpperCase()}</div>${meterHtml('det')}
         ${isReused(it) ? `<p class="hint" style="color:var(--warn)">⚠ ${t('reused')}</p>` : ''}</div>` : ''}
+      ${adv && it.files && it.files.length ? `<div class="card"><div class="k" style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase">${t('attachments')}</div>
+        ${it.files.map((f, i) => `<div class="kv"><span style="color:var(--muted)">${I.clip}</span><div class="grow"><div class="v">${esc(f.name)}</div><div class="hint" style="margin:0">${fmtSize(f.size || 0)}</div></div>
+          <button class="icon-btn" data-file="${i}" aria-label="${t('download')}">${I.download}</button></div>`).join('')}</div>` : ''}
       ${hist ? `<details class="card"><summary>${t('pwHistory')} (${hist.length})</summary>${hist.map((h, i) => `<div class="kv"><div class="grow"><div class="v mono">${esc(h.pw)}</div><div class="hint" style="margin:0">${new Date(h.date).toLocaleDateString(locale())}</div></div><button class="icon-btn" data-hist="${i}" aria-label="${t('copy')}">${I.copy}</button></div>`).join('')}</details>` : ''}
       <div class="btn-row"><button class="btn secondary" id="edit">${I.edit} ${t('edit')}</button><button class="btn danger" id="del">${I.trash} ${t('delete')}</button></div>
       <p class="small-meta">${t('updated')}: ${new Date(it.updated).toLocaleString(locale())}</p>`,
@@ -732,8 +815,9 @@
     $$('[data-copy]').forEach((b) => b.onclick = () => copyText(it[b.dataset.copy]));
     $$('[data-rev]').forEach((b) => b.onclick = () => { const k = b.dataset.rev; rev.has(k) ? rev.delete(k) : rev.add(k); renderItem(); });
     $$('[data-hist]').forEach((b) => b.onclick = () => copyText(hist[+b.dataset.hist].pw));
+    $$('[data-file]').forEach((b) => b.onclick = () => downloadAttachment(it.files[+b.dataset.file]));
     $('#edit').onclick = () => go('edit', { itemId: it.id });
-    $('#fav').onclick = async () => { it.favorite = !it.favorite; await persist(); renderItem(); };
+    $('#fav').onclick = async () => { it.favorite = !it.favorite; it.updated = Date.now(); await persist(); renderItem(); };
     $('#del').onclick = async () => {
       if (!(await confirmModal({ title: t('deleteQ'), text: t('deleteText'), okText: t('delete'), danger: true }))) return;
       S.data.items = S.data.items.filter((x) => x.id !== it.id);
@@ -782,7 +866,9 @@
         ${def.fields.map(fieldHtml).join('')}
         <div class="field"><label for="notes">${t('notesField')}</label><div class="input-wrap"><textarea id="notes" ${type === 'note' ? 'style="min-height:220px"' : ''}>${esc(it.notes || '')}</textarea></div></div>
         ${adv ? `<div class="field"><label for="folder">${t('folder')}</label><div class="input-wrap"><input id="folder" list="folderlist" value="${esc(it.folder || '')}" placeholder="${t('folderPh')}" autocomplete="off"></div>
-          <datalist id="folderlist">${folders().map((f) => `<option value="${esc(f)}">`).join('')}</datalist></div>` : ''}
+          <datalist id="folderlist">${folders().map((f) => `<option value="${esc(f)}">`).join('')}</datalist></div>
+        <div class="field"><label>${t('attachments')}</label><div id="files"></div>
+          <button type="button" class="btn secondary" id="addfile">${I.clip} ${t('addFile')}</button></div>` : ''}
         <p class="error" id="err"></p>
         <div class="btn-row"><button type="button" class="btn secondary" id="cancel">${t('cancel')}</button><button class="btn" id="save">${t('save')}</button></div>
       </form>`, { back: true, nav: false });
@@ -794,6 +880,27 @@
       pw.oninput = () => updateMeter('f-password', pw.value); updateMeter('f-password', pw.value);
       $('[data-gen]').onclick = () => { pw.value = generatePassword(genOpts); pw.type = 'text'; updateMeter('f-password', pw.value); };
     }
+    const draftFiles = (it.files || []).slice();
+    const drawFiles = () => {
+      const box = $('#files'); if (!box) return;
+      box.innerHTML = draftFiles.map((f, i) => `<div class="kv"><span style="color:var(--muted)">${I.clip}</span><div class="grow"><div class="v">${esc(f.name)}</div><div class="hint" style="margin:0">${fmtSize(f.size || 0)}</div></div>
+        <button type="button" class="icon-btn" data-rmfile="${i}" aria-label="${t('delete')}">${I.trash}</button></div>`).join('');
+      $$('[data-rmfile]', box).forEach((b) => b.onclick = () => { draftFiles.splice(+b.dataset.rmfile, 1); drawFiles(); });
+    };
+    drawFiles();
+    const af = $('#addfile');
+    if (af) af.onclick = () => {
+      const inp = document.createElement('input'); inp.type = 'file';
+      inp.onchange = async () => {
+        const file = inp.files[0]; if (!file) return;
+        if (file.size > MAX_FILE) { $('#err').textContent = t('fileTooBig', fmtSize(MAX_FILE)); return; }
+        const others = totalAttachmentBytes() - (it.files || []).reduce((n, f) => n + (f.size || 0), 0);
+        if (others + draftFiles.reduce((n, f) => n + f.size, 0) + file.size > MAX_TOTAL) { $('#err').textContent = t('filesFull', fmtSize(MAX_TOTAL)); return; }
+        draftFiles.push({ id: uid(), name: file.name, type: file.type, size: file.size, data: await readFileB64(file) });
+        $('#err').textContent = ''; drawFiles();
+      };
+      inp.click();
+    };
     if (!existing) $('#title').focus();
     $('#f').onsubmit = async (e) => {
       e.preventDefault();
@@ -814,6 +921,7 @@
         rec[f.k] = val;
       }
       const fe = $('#folder'); if (fe) rec.folder = fe.value.trim();
+      if ($('#files')) rec.files = draftFiles;
       rec.updated = now;
       if (!existing) S.data.items.push(rec);
       await persist(); toast(t('saved')); go('item', { itemId: rec.id });
@@ -843,6 +951,7 @@
     const weak = logins.filter((i) => strength(i.password) <= 1);
     const reused = logins.filter((i) => counts.get(i.password) > 1);
     const old = logins.filter((i) => Date.now() - (i.updated || 0) > 365 * 864e5);
+    if (!ui.breaches && S.data.breach && S.data.breach.checked) ui.breaches = Object.fromEntries(breachedItems().map((i) => [i.id, 1]));
     const breached = ui.breaches ? logins.filter((i) => ui.breaches[i.id]) : [];
     const bad = new Set([...weak, ...reused, ...breached].map((i) => i.id));
     const score = logins.length ? Math.round(100 * (logins.length - bad.size) / logins.length) : 100;
@@ -861,7 +970,12 @@
     $$('.row').forEach((r) => { const open = () => go('item', { itemId: r.dataset.id }); r.onclick = open; r.onkeydown = (e) => { if (e.key === 'Enter') open(); }; });
     $('#hibp').onclick = async (e) => {
       const b = e.currentTarget; b.dataset.label = b.textContent; busy(b, true);
-      try { ui.breaches = await checkBreaches(logins); renderHealth(); }
+      try {
+        ui.breaches = await checkBreaches(logins);
+        const ids = {}; for (const it of logins) if (ui.breaches[it.id]) ids[it.id] = it.updated || 0;
+        S.data.breach = { checked: Date.now(), ids }; await persist();
+        renderHealth();
+      }
       catch (_) { busy(b, false); $('#hibp-res').textContent = t('breachFail'); }
     };
   }
@@ -908,6 +1022,10 @@
         <div class="setting"><span style="color:var(--accent)">${I.phone}</span><div class="grow"><div>${t('installDesc')}</div>${isIos() && !deferredInstall ? `<div class="desc">${t('installIos')}</div>` : ''}</div>
         ${deferredInstall ? `<button class="btn" id="install">${t('install')}</button>` : ''}</div></div>` : ''}
       ${NATIVE ? autofillCard() : ''}
+      <div id="sync-card"></div>
+      ${!NATIVE && !EXT && !/android|iphone|ipad|ipod/i.test(navigator.userAgent) && !isIos() ? `<div class="section-title">${t('extTitle')}</div><div class="card">
+        <div class="setting"><span style="color:var(--accent)">${I.globe}</span><div class="grow"><div class="desc">${t('extDesc')}</div></div>
+        <a class="btn" href="${EXT_URL}" rel="noopener">${t('download')}</a></div></div>` : ''}
       ${!NATIVE && /android/i.test(navigator.userAgent) ? `<div class="section-title">${t('androidApp')}</div><div class="card">
         <div class="setting"><span style="color:var(--accent)">${I.phone}</span><div class="grow">${t('androidAppDesc')}</div>
         <a class="btn" href="${APK_URL}" rel="noopener">${t('download')}</a></div></div>` : ''}
@@ -917,13 +1035,20 @@
       <div class="card">
         <div class="setting"><div class="grow"><div>${t('autoLock')}</div><div class="desc">${t('autoLockDesc')}</div></div>
           <select id="al">${[1, 2, 5, 10, 15, 30].map((m) => `<option value="${m}"${st.autoLockMin === m ? ' selected' : ''}>${m} ${t('min')}</option>`).join('')}</select></div>
+        ${bio && bio.available() ? `<label class="setting"><span style="color:var(--muted)">${I.finger}</span><div class="grow"><div>${t('bioTitle')}</div><div class="desc">${t('bioDesc')}</div></div>
+          <span class="switch"><input type="checkbox" id="bio-t" ${bio.enabled() ? 'checked' : ''}><span></span></span></label>` : ''}
+        ${isAdv() ? `<label class="setting"><span style="color:var(--muted)">${I.shield}</span><div class="grow"><div>${t('breachAlerts')}</div><div class="desc">${t('breachAlertsDesc')}</div></div>
+          <span class="switch"><input type="checkbox" id="ba-t" ${st.breachAlerts ? 'checked' : ''}><span></span></span></label>` : ''}
         <button class="linkrow" id="chpw">${I.key}<span>${t('changePw')}</span></button>
+        <button class="linkrow" id="es">${I.note}<span class="grow">${t('esMenu')}<div class="desc" style="color:var(--muted);font-size:13px">${t('esMenuDesc')}</div></span></button>
         <button class="linkrow" id="lk">${I.lock}<span>${t('lockNow')}</span></button>
       </div>
       <div class="section-title">${t('backup')}</div>
       <div class="card">
         <button class="linkrow" id="exp">${I.download}<span class="grow">${t('exportBackup')}<div class="desc" style="color:var(--muted);font-size:13px">${t('lastBackup')}: ${esc(lb)}</div></span></button>
         <p class="hint" style="margin:0 0 8px">${t('exportDesc')}</p>
+        <div class="setting"><div class="grow"><div>${t('backupRemind')}</div><div class="desc">${t('backupRemindDesc')}</div></div>
+          <select id="bd">${[7, 14, 30, 0].map((d) => `<option value="${d}"${(st.backupDays ?? 14) === d ? ' selected' : ''}>${d ? t('days', d) : t('never2')}</option>`).join('')}</select></div>
         <button class="linkrow" id="imp">${I.upload}<span>${t('importBackup')}</span></button>
         <button class="linkrow" id="csv">${I.upload}<span class="grow">${t('importCsv')}<div class="desc" style="color:var(--muted);font-size:13px">${t('importCsvDesc')}</div></span></button>
       </div>
@@ -937,6 +1062,11 @@
     const af = $('#autofill'); if (af) af.onclick = () => NATIVE.openAutofillSettings();
     const ib = $('#install'); if (ib) ib.onclick = async () => { deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; render(); };
     $('#al').onchange = async (e) => { st.autoLockMin = +e.target.value; await persist(); toast(t('saved')); };
+    $('#bd').onchange = async (e) => { st.backupDays = +e.target.value; await persist(); toast(t('saved')); };
+    $('#es').onclick = emergencySheet;
+    const bt = $('#bio-t'); if (bt) bt.onchange = async () => { if (bt.checked) await enableBiometric(); else { bio.disable(); toast(t('bioOff')); render(); } };
+    const ba = $('#ba-t'); if (ba) ba.onchange = async () => { st.breachAlerts = ba.checked; await persist(); toast(t('saved')); if (ba.checked) maybeAutoBreachCheck(); };
+    syncCardHtml().then((html) => { const c = $('#sync-card'); if (c) { c.innerHTML = html; bindSyncCard(); } });
     $('#lk').onclick = lock;
     $('#chpw').onclick = changeMasterPassword;
     $('#exp').onclick = exportBackup;
@@ -945,7 +1075,9 @@
     $('#wipe').onclick = async () => {
       const word = prefs.lang === 'da' ? 'SLET' : 'DELETE';
       if (!(await confirmModal({ title: t('deleteVaultQ'), text: t('deleteVaultText'), okText: t('delete'), danger: true, typeToConfirm: word }))) return;
-      localStorage.removeItem(STORE_KEY); if (NATIVE) NATIVE.vaultUpdated(''); S = null; render();
+      localStorage.removeItem(STORE_KEY); if (NATIVE) NATIVE.vaultUpdated(''); if (bio) bio.disable();
+      if (EXT) { try { EXT.storage.local.remove('vault'); } catch (_) {} }
+      S = null; render();
     };
   }
 
@@ -975,9 +1107,12 @@
         if (p1 !== p2) return (err.textContent = t('pwMismatch'));
         const btn = $('#m-ok', m); busy(btn, true);
         try { await unlockBlob(p0, storedBlob()); } catch (_) { busy(btn, false); err.textContent = t('wrongPw'); return; }
+        // Remember the old key so the sync file (still locked with it) can be re-encrypted.
+        sync.altKeys = [{ key: S.key, salt: S.salt, iterations: S.iterations }];
         const salt = rand(16);
         S.key = await deriveKey(p1, salt, KDF_ITERATIONS); S.salt = salt; S.iterations = KDF_ITERATIONS;
         await persist(); closeModal(); toast(t('pwChanged'));
+        if (bio && bio.enabled()) { bio.disable(); setTimeout(() => toast(t('bioReenable')), 2800); }
       };
     });
   }
@@ -1005,11 +1140,11 @@
     inp.click();
   }
   // Ask for a backup's password; re-opens the prompt after a wrong attempt.
-  async function unlockBackupBlob(blob) {
+  async function unlockBackupBlob(blob, { title = t('backupPwQ'), text = t('backupPwText') } = {}) {
     let error = '';
     for (;;) {
       const res = await new Promise((resolve) => {
-        modal(`<h3>${t('backupPwQ')}</h3><p>${t('backupPwText')}</p>
+        modal(`<h3>${esc(title)}</h3><p>${esc(text)}</p>
           <form id="m-form"><div class="field"><div class="input-wrap"><input id="m-pw" type="password" autocomplete="off"></div>
           <p class="error" id="m-err">${esc(error)}</p></div>
           <div class="btn-row"><button type="button" class="btn secondary" id="m-cancel">${t('cancel')}</button>
@@ -1036,8 +1171,7 @@
     // Re-key with a fresh salt so this device's copy is independent of the file.
     const salt = rand(16);
     S = { key: await deriveKey(r.password, salt, KDF_ITERATIONS), salt, iterations: KDF_ITERATIONS, data: r.data };
-    S.data.settings = Object.assign({ autoLockMin: 5 }, S.data.settings);
-    await persist(); requestPersistentStorage(); lastActive = Date.now();
+    await persist(); requestPersistentStorage(); afterUnlock();
     toast(t('restored')); go('list');
   }
   async function restoreIntoOpenVault(text) {
@@ -1123,11 +1257,267 @@
     await persist(); toast(n ? t('imported', n) : t('csvNone')); go('list');
   }
 
+  // ---------- after unlock ----------
+  function afterUnlock() {
+    S.data.settings = Object.assign({ autoLockMin: 5, backupDays: 14 }, S.data.settings);
+    lastActive = Date.now();
+    if (EXT) { try { EXT.storage.local.set({ vault: localStorage.getItem(STORE_KEY) }); } catch (_) {} }
+    setTimeout(() => { syncNow({ auto: true }); maybeAutoBreachCheck(); handlePendingSave(); }, 300);
+  }
+
+  // ---------- sync (one encrypted file in the user's Google Drive / OneDrive / Dropbox folder) ----------
+  const sync = { busy: false, status: '', error: '', needsPassword: false, needsPermission: false, timer: null, last: 0 };
+  const IDB = {
+    open() { return new Promise((ok, no) => { const r = indexedDB.open('vault-sync', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); },
+    async get(k) { const db = await IDB.open(); return new Promise((ok) => { const q = db.transaction('h').objectStore('h').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); },
+    async set(k, v) { const db = await IDB.open(); return new Promise((ok) => { const tx = db.transaction('h', 'readwrite'); v === undefined ? tx.objectStore('h').delete(k) : tx.objectStore('h').put(v, k); tx.oncomplete = () => ok(); tx.onerror = () => ok(); }); },
+  };
+  // Adapter for the Android app: the file is picked with Android's file picker (Google Drive works there).
+  const nativeSync = NATIVE && typeof NATIVE.syncPick === 'function' ? {
+    name: 'android',
+    async connected() { return NATIVE.syncConnected(); },
+    pick(create) { return new Promise((resolve) => { window.__syncPicked = (ok) => resolve(!!ok); NATIVE.syncPick(!!create); }); },
+    async read() { const txt = NATIVE.syncRead(); if (txt === '\u0000ERR') throw new Error(t('syncFailed')); return txt; },
+    async write(text) { if (!NATIVE.syncWrite(text)) throw new Error('write'); },
+    async disconnect() { NATIVE.syncDisconnect(); },
+    async fileName() { return NATIVE.syncFileName(); },
+    async ensurePermission() { return true; },
+  } : null;
+  // Adapter for Chrome/Edge on a computer (File System Access API).
+  const fsSync = !NATIVE && 'showSaveFilePicker' in window ? {
+    name: 'fs',
+    async connected() { return !!(await IDB.get('file')); },
+    async pick(create) {
+      try {
+        const opts = { types: [{ description: 'Vault sync file', accept: { 'application/json': ['.json'] } }] };
+        const h = create ? await window.showSaveFilePicker({ ...opts, suggestedName: 'vault-sync.json' }) : (await window.showOpenFilePicker(opts))[0];
+        await IDB.set('file', h);
+        return true;
+      } catch (_) { return false; }
+    },
+    async handle() { return IDB.get('file'); },
+    async ensurePermission(interactive) {
+      const h = await this.handle(); if (!h) return false;
+      if ((await h.queryPermission({ mode: 'readwrite' })) === 'granted') return true;
+      if (!interactive) return false;
+      return (await h.requestPermission({ mode: 'readwrite' })) === 'granted';
+    },
+    async read() { const h = await this.handle(); return (await h.getFile()).text(); },
+    async write(text) { const h = await this.handle(); const w = await h.createWritable(); await w.write(text); await w.close(); },
+    async disconnect() { await IDB.set('file', undefined); },
+    async fileName() { const h = await this.handle(); return h ? h.name : ''; },
+  } : null;
+  const syncer = nativeSync || fsSync;
+
+  const contentKey = (d) => JSON.stringify([(d.items || []).map((i) => [i.id, i.updated || 0]).sort(), Object.entries(d.deleted || {}).sort()]);
+
+  async function syncNow({ auto = false, interactive = false } = {}) {
+    if (!S || !syncer || sync.busy || !(await syncer.connected())) return;
+    if (!(await syncer.ensurePermission(interactive))) { sync.needsPermission = true; refreshSyncUi(); return; }
+    sync.needsPermission = false;
+    if (auto && sync.needsPassword) return;
+    sync.busy = true; refreshSyncUi();
+    try {
+      const text = await syncer.read();
+      const remote = text ? safeJson(text) : null;
+      if (text && !validBlob(remote)) throw new Error(t('syncBadFile'));
+      let remoteData = null;
+      if (remote) {
+        for (const k of [{ key: S.key, salt: S.salt, iterations: S.iterations }, ...(sync.altKeys || [])]) {
+          if (remoteData || remote.salt !== b64(k.salt) || remote.iterations !== k.iterations) continue;
+          try { remoteData = await openWith(k.key, remote); } catch (_) { remoteData = null; }
+        }
+        if (!remoteData) {
+          // The file was saved with another master password (or from another device's setup).
+          if (!interactive) { sync.needsPassword = true; return; }
+          sync.busy = false;
+          const r = await unlockBackupBlob(remote, { title: t('syncPwQ'), text: t('syncPwText') });
+          sync.busy = true;
+          if (!r) { sync.needsPassword = true; return; }
+          // Adopt the file's key so all devices share the same master password from now on.
+          S.key = r.key; S.salt = r.salt; S.iterations = r.iterations;
+          remoteData = r.data;
+        }
+      }
+      sync.needsPassword = false;
+      const before = contentKey(S.data);
+      const merged = remoteData ? mergeData(S.data, remoteData) : S.data;
+      merged.lastBackup = Math.max(S.data.lastBackup || 0, remoteData?.lastBackup || 0);
+      const changedLocal = contentKey(merged) !== before;
+      S.data = merged;
+      await persist({ fromSync: true });
+      if (!remoteData || contentKey(remoteData) !== contentKey(merged) || remote.salt !== b64(S.salt)) {
+        await syncer.write(JSON.stringify(await sealWith(S.key, S.salt, S.iterations, S.data)));
+      }
+      sync.last = Date.now(); sync.error = '';
+      if (changedLocal && ['list', 'health'].includes(ui.view)) render();
+    } catch (e) {
+      sync.error = e && e.message && e.message.length < 120 ? e.message : t('syncFailed');
+    } finally {
+      sync.busy = false; refreshSyncUi();
+    }
+  }
+  function scheduleSync() { clearTimeout(sync.timer); sync.timer = setTimeout(() => syncNow({ auto: true }), 2500); }
+  setInterval(() => { if (S && !document.hidden) syncNow({ auto: true }); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (S && !document.hidden) syncNow({ auto: true }); });
+  function refreshSyncUi() {
+    const el = $('#sync-status'); if (el) el.innerHTML = syncStatusHtml();
+    const bn = $('#sync-banner'); if (bn) bn.outerHTML = syncBannerHtml();
+    bindSyncBanner();
+  }
+  function syncStatusHtml() {
+    if (sync.busy) return t('syncing');
+    if (sync.needsPermission) return t('syncNeedsPermission');
+    if (sync.needsPassword) return t('syncNeedsPw');
+    if (sync.error) return `<span style="color:var(--danger)">${esc(sync.error)}</span>`;
+    return sync.last ? `${t('syncedAt')} ${new Date(sync.last).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}` : '';
+  }
+  function syncBannerHtml() {
+    if (!(sync.needsPassword || sync.needsPermission)) return '<span id="sync-banner"></span>';
+    return `<button class="warnbox" id="sync-banner" style="width:100%;text-align:left;border:0">${sync.needsPassword ? t('syncNeedsPw') : t('syncNeedsPermission')}</button>`;
+  }
+  function bindSyncBanner() { const b = $('#sync-banner'); if (b && b.tagName === 'BUTTON') b.onclick = () => syncNow({ interactive: true }); }
+
+  async function syncCardHtml() {
+    if (!syncer) return '';
+    const on = await syncer.connected();
+    const name = on ? await syncer.fileName() : '';
+    return `<div class="section-title">${t('sync')}</div><div class="card">
+      ${on ? `<div class="setting"><span style="color:var(--ok)">${I.refresh}</span><div class="grow"><div>${t('syncOn')}${name ? ` <span class="mono">${esc(name)}</span>` : ''}</div><div class="desc" id="sync-status">${syncStatusHtml()}</div></div>
+          <button class="btn secondary" id="sync-now">${t('syncNow')}</button></div>
+        <button class="linkrow danger" id="sync-off">${I.trash}<span>${t('syncOff')}</span></button>`
+      : `<p class="hint" style="margin:0 0 10px">${t('syncDesc')}</p>
+        <div class="btn-row"><button class="btn" id="sync-new">${t('syncNew')}</button><button class="btn secondary" id="sync-existing">${t('syncExisting')}</button></div>`}
+    </div>`;
+  }
+  function bindSyncCard() {
+    const n = $('#sync-new'), x = $('#sync-existing'), now = $('#sync-now'), off = $('#sync-off');
+    const connect = async (create) => { if (await syncer.pick(create)) { await syncNow({ interactive: true }); render(); } };
+    if (n) n.onclick = () => connect(true);
+    if (x) x.onclick = () => connect(false);
+    if (now) now.onclick = () => syncNow({ interactive: true });
+    if (off) off.onclick = async () => { await syncer.disconnect(); sync.last = 0; sync.error = ''; sync.needsPassword = false; render(); };
+  }
+
+  // ---------- breach alerts (Have I Been Pwned, k-anonymity) ----------
+  async function maybeAutoBreachCheck() {
+    const st = S && S.data.settings;
+    if (!st || !st.breachAlerts || !navigator.onLine) return;
+    const last = (S.data.breach && S.data.breach.checked) || 0;
+    if (Date.now() - last < 7 * 864e5) return;
+    const logins = S.data.items.filter((i) => i.type === 'login' && i.password);
+    try {
+      const found = await checkBreaches(logins);
+      if (!S) return;
+      const ids = {};
+      for (const it of logins) if (found[it.id]) ids[it.id] = it.updated || 0;
+      S.data.breach = { checked: Date.now(), ids };
+      await persist();
+      if (ui.view === 'list') render();
+    } catch (_) {}
+  }
+  function breachedItems() {
+    const b = S.data.breach; if (!b || !b.ids) return [];
+    return S.data.items.filter((i) => i.type === 'login' && b.ids[i.id] !== undefined && b.ids[i.id] === (i.updated || 0));
+  }
+
+  // ---------- emergency sheet ----------
+  function emergencySheet() {
+    const url = /\.github\.io$/.test(location.hostname) ? location.origin + location.pathname : 'https://mrburnsdissposable-star.github.io/Vault/';
+    const root = $('#print-root');
+    root.innerHTML = `<div class="sheet">
+      <div class="sheet-head">${LOGO}<div><h1>${t('esTitle')}</h1><p>${t('esCreated')} ${new Date().toLocaleDateString(locale())}</p></div></div>
+      <p>${t('esIntro')}</p>
+      <h2>${t('esWhere')}</h2><p class="big mono">${esc(url)}</p><p>${t('esWhereNote')}</p>
+      <h2>${t('masterPw')}</h2><div class="line"></div><p class="small">${t('esPwNote')}</p>
+      <h2>${t('esBackups')}</h2><div class="line"></div><div class="line"></div>
+      <h2>${t('esHowTitle')}</h2><ol>${t('esHow').map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+      <p class="small">${t('esKeep')}</p>
+      <div class="sheet-actions"><button class="btn" id="es-print">${t('esPrint')}</button><button class="btn secondary" id="es-close">${t('cancel')}</button></div>
+    </div>`;
+    document.body.classList.add('show-sheet');
+    $('#es-close').onclick = () => { document.body.classList.remove('show-sheet'); root.innerHTML = ''; };
+    $('#es-print').onclick = () => { if (NATIVE && NATIVE.print) NATIVE.print(); else window.print(); };
+  }
+
+  // ---------- save logins offered by Android autofill ----------
+  window.__pendingSave = (json) => {
+    const d = typeof json === 'string' ? safeJson(json) : json;
+    if (!d || !(d.username || d.password)) return;
+    ui.pendingSave = d;
+    if (S) handlePendingSave();
+  };
+  function handlePendingSave() {
+    const d = ui.pendingSave; if (!d || !S) return;
+    ui.pendingSave = null;
+    const host = hostOf(d.url || '');
+    const existing = S.data.items.find((i) => i.type === 'login' && i.username === (d.username || '') &&
+      ((host && hostOf(i.url) === host) || (!host && d.title && i.title.toLowerCase() === d.title.toLowerCase())));
+    if (existing && existing.password === d.password) return;
+    const title = existing ? existing.title : (d.title || host || t('untitled'));
+    modal(`<h3>${existing ? t('updateLoginQ') : t('saveLoginQ')}</h3><p><strong>${esc(title)}</strong><br>${esc(d.username || '')}</p>
+      <div class="btn-row"><button class="btn secondary" id="m-no">${t('notNow')}</button><button class="btn" id="m-yes">${existing ? t('update') : t('save')}</button></div>`, (m) => {
+      $('#m-no', m).onclick = closeModal;
+      $('#m-yes', m).onclick = async () => {
+        const now = Date.now();
+        if (existing) {
+          existing.history = [{ pw: existing.password, date: existing.updated || now }, ...(existing.history || [])].slice(0, 10);
+          existing.password = d.password; existing.updated = now;
+        } else {
+          S.data.items.push({ id: uid(), type: 'login', title, username: d.username || '', password: d.password || '', url: d.url || '', notes: '', favorite: false, created: now, updated: now });
+        }
+        await persist(); closeModal(); toast(t('saved')); if (ui.view === 'list') render();
+      };
+    });
+  }
+
+  // ---------- fingerprint / face unlock (Android app) ----------
+  const bio = NATIVE && typeof NATIVE.biometricAvailable === 'function' ? {
+    available() { try { return NATIVE.biometricAvailable(); } catch (_) { return false; } },
+    enabled() { try { return NATIVE.biometricEnabled(); } catch (_) { return false; } },
+    enroll(pw) { return new Promise((ok) => { window.__bioEnrolled = (r) => ok(!!r); NATIVE.biometricEnroll(pw); }); },
+    unlock() { return new Promise((ok) => { window.__bioResult = (pw) => ok(pw || null); NATIVE.biometricUnlock(); }); },
+    disable() { try { NATIVE.biometricDisable(); } catch (_) {} },
+  } : null;
+  async function enableBiometric() {
+    const r = await new Promise((resolve) => {
+      modal(`<h3>${t('bioTitle')}</h3><p>${t('bioEnableText')}</p>
+        <form id="m-form"><div class="field"><div class="input-wrap"><input id="m-pw" type="password" autocomplete="current-password"></div><p class="error" id="m-err"></p></div>
+        <div class="btn-row"><button type="button" class="btn secondary" id="m-cancel">${t('cancel')}</button><button class="btn" id="m-ok" data-label="${t('confirm')}">${t('confirm')}</button></div></form>`, (m) => {
+        $('#m-cancel', m).onclick = () => { closeModal(); resolve(null); };
+        $('#m-form', m).onsubmit = async (e) => {
+          e.preventDefault(); const pw = $('#m-pw', m).value; busy($('#m-ok', m), true);
+          try { await unlockBlob(pw, storedBlob()); closeModal(); resolve(pw); }
+          catch (_) { busy($('#m-ok', m), false); $('#m-err', m).textContent = t('wrongPw'); }
+        };
+      });
+    });
+    if (!r) return;
+    if (await bio.enroll(r)) toast(t('bioOn'));
+    render();
+  }
+
+  // ---------- attachments ----------
+  const MAX_FILE = 500 * 1024, MAX_TOTAL = 1024 * 1024;
+  const totalAttachmentBytes = () => S.data.items.reduce((n, i) => n + (i.files || []).reduce((m, f) => m + (f.size || 0), 0), 0);
+  function fmtSize(n) { return n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`; }
+  function readFileB64(file) {
+    return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(r.error); r.readAsDataURL(file); });
+  }
+  function downloadAttachment(f) {
+    if (NATIVE && NATIVE.saveFileBase64) { NATIVE.saveFileBase64(f.name, f.type || 'application/octet-stream', f.data); return; }
+    const bytes = unb64(f.data);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([bytes], { type: f.type || 'application/octet-stream' }));
+    a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
   // ---------- storage persistence ----------
   function requestPersistentStorage() { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
 
   // ---------- service worker ----------
-  if (!NATIVE && 'serviceWorker' in navigator && location.protocol !== 'file:') {
+  if (!NATIVE && !EXT && 'serviceWorker' in navigator && location.protocol !== 'file:') {
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
 
@@ -1142,6 +1532,7 @@
     return false;
   };
   if (NATIVE) { const raw = localStorage.getItem(STORE_KEY); if (raw) { try { NATIVE.vaultUpdated(raw); } catch (_) {} } }
+  if (EXT) { const raw = localStorage.getItem(STORE_KEY); if (raw) { try { EXT.storage.local.set({ vault: raw }); } catch (_) {} } }
   // Refresh the autofill status when coming back from Android settings.
   document.addEventListener('visibilitychange', () => { if (!document.hidden && NATIVE && S && ui.view === 'settings') render(); });
 

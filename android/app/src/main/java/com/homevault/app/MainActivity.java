@@ -25,6 +25,10 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.database.Cursor;
+import android.print.PrintManager;
+import android.provider.OpenableColumns;
+import org.json.JSONObject;
 import android.widget.Toast;
 
 import java.io.InputStream;
@@ -39,11 +43,20 @@ public class MainActivity extends Activity {
     private static final String START_URL = "https://" + HOST + "/index.html";
     private static final int REQ_OPEN_FILE = 1;
     private static final int REQ_SAVE_FILE = 2;
+    private static final int REQ_SYNC_FILE = 3;
+    static final String EXTRA_SAVE_USER = "save_username";
+    static final String EXTRA_SAVE_PASS = "save_password";
+    static final String EXTRA_SAVE_URL = "save_url";
+    static final String EXTRA_SAVE_TITLE = "save_title";
+    private static final String PREF_SYNC_URI = "sync_uri";
     private static final long CLIPBOARD_CLEAR_MS = 30_000;
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private String pendingSave;
+    private byte[] pendingSaveBytes;
+    private String pendingLoginJson;
+    private boolean pageLoaded;
     private final Handler main = new Handler(Looper.getMainLooper());
     private Runnable clearClipboard;
 
@@ -72,6 +85,12 @@ public class MainActivity extends Activity {
                 Uri u = request.getUrl();
                 if (!HOST.equals(u.getHost())) return null;
                 return serveAsset(u.getPath());
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pageLoaded = true;
+                deliverPendingLogin();
             }
 
             @Override
@@ -108,6 +127,49 @@ public class MainActivity extends Activity {
         setContentView(web);
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(START_URL);
+        takeSaveRequest(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        takeSaveRequest(intent);
+    }
+
+    /** A login that Android autofill offered to save (see VaultAutofillService.onSaveRequest). Kept only in memory. */
+    private void takeSaveRequest(Intent intent) {
+        if (intent == null || !intent.hasExtra(EXTRA_SAVE_PASS)) return;
+        try {
+            JSONObject o = new JSONObject();
+            o.put("username", intent.getStringExtra(EXTRA_SAVE_USER));
+            o.put("password", intent.getStringExtra(EXTRA_SAVE_PASS));
+            o.put("url", intent.getStringExtra(EXTRA_SAVE_URL));
+            o.put("title", intent.getStringExtra(EXTRA_SAVE_TITLE));
+            pendingLoginJson = o.toString();
+        } catch (Exception ignored) {}
+        intent.removeExtra(EXTRA_SAVE_PASS);
+        intent.removeExtra(EXTRA_SAVE_USER);
+        deliverPendingLogin();
+    }
+
+    private void deliverPendingLogin() {
+        if (!pageLoaded || pendingLoginJson == null) return;
+        String json = pendingLoginJson;
+        pendingLoginJson = null;
+        web.evaluateJavascript("window.__pendingSave && window.__pendingSave(" + JSONObject.quote(json) + ")", null);
+    }
+
+    private void js(String code) {
+        main.post(() -> web.evaluateJavascript(code, null));
+    }
+
+    private android.content.SharedPreferences prefs() {
+        return getSharedPreferences("vault", MODE_PRIVATE);
+    }
+
+    private Uri syncUri() {
+        String u = prefs().getString(PREF_SYNC_URI, null);
+        return u == null ? null : Uri.parse(u);
     }
 
     private WebResourceResponse serveAsset(String path) {
@@ -159,12 +221,25 @@ public class MainActivity extends Activity {
                 fileCallback.onReceiveValue(u == null ? null : new Uri[] { u });
                 fileCallback = null;
             }
+        } else if (requestCode == REQ_SYNC_FILE) {
+            boolean ok = false;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                try {
+                    getContentResolver().takePersistableUriPermission(data.getData(),
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                    prefs().edit().putString(PREF_SYNC_URI, data.getData().toString()).apply();
+                    ok = true;
+                } catch (Exception ignored) {}
+            }
+            js("window.__syncPicked && window.__syncPicked(" + ok + ")");
         } else if (requestCode == REQ_SAVE_FILE) {
             String content = pendingSave;
+            byte[] bytes = pendingSaveBytes;
             pendingSave = null;
-            if (resultCode != RESULT_OK || data == null || data.getData() == null || content == null) return;
+            pendingSaveBytes = null;
+            if (resultCode != RESULT_OK || data == null || data.getData() == null || (content == null && bytes == null)) return;
             try (OutputStream out = getContentResolver().openOutputStream(data.getData(), "wt")) {
-                out.write(content.getBytes(StandardCharsets.UTF_8));
+                out.write(bytes != null ? bytes : content.getBytes(StandardCharsets.UTF_8));
                 Toast.makeText(this, R.string.saved_file, Toast.LENGTH_SHORT).show();
             } catch (Exception e) {
                 Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show();
@@ -186,6 +261,119 @@ public class MainActivity extends Activity {
                 catch (ActivityNotFoundException e) { pendingSave = null; Toast.makeText(MainActivity.this, R.string.save_failed, Toast.LENGTH_LONG).show(); }
             });
         }
+
+        @JavascriptInterface
+        public void saveFileBase64(String name, String mime, String b64) {
+            main.post(() -> {
+                try { pendingSaveBytes = java.util.Base64.getDecoder().decode(b64); } catch (Exception e) { return; }
+                pendingSave = null;
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType(mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
+                i.putExtra(Intent.EXTRA_TITLE, name);
+                try { startActivityForResult(i, REQ_SAVE_FILE); }
+                catch (ActivityNotFoundException e) { pendingSaveBytes = null; }
+            });
+        }
+
+        @JavascriptInterface
+        public void print() {
+            main.post(() -> {
+                PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                if (pm != null) pm.print("Vault", web.createPrintDocumentAdapter("Vault"), null);
+            });
+        }
+
+        // ----- sync file (picked once with Android's file picker, e.g. in Google Drive) -----
+
+        @JavascriptInterface
+        public void syncPick(boolean create) {
+            main.post(() -> {
+                Intent i = new Intent(create ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType(create ? "application/json" : "*/*");
+                if (create) i.putExtra(Intent.EXTRA_TITLE, "vault-sync.json");
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                try { startActivityForResult(i, REQ_SYNC_FILE); }
+                catch (ActivityNotFoundException e) { js("window.__syncPicked && window.__syncPicked(false)"); }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean syncConnected() { return syncUri() != null; }
+
+        /** Returns the file's text, or "\u0000ERR" if it could not be read (so the web app never overwrites it by mistake). */
+        @JavascriptInterface
+        public String syncRead() {
+            Uri u = syncUri();
+            if (u == null) return "\u0000ERR";
+            try (InputStream in = getContentResolver().openInputStream(u)) {
+                if (in == null) return "\u0000ERR";
+                java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+                byte[] b = new byte[16384];
+                int n;
+                while ((n = in.read(b)) > 0) buf.write(b, 0, n);
+                return new String(buf.toByteArray(), StandardCharsets.UTF_8);
+            } catch (Exception e) {
+                return "\u0000ERR";
+            }
+        }
+
+        @JavascriptInterface
+        public boolean syncWrite(String text) {
+            Uri u = syncUri();
+            if (u == null) return false;
+            try (OutputStream out = getContentResolver().openOutputStream(u, "wt")) {
+                if (out == null) return false;
+                out.write(text.getBytes(StandardCharsets.UTF_8));
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public String syncFileName() {
+            Uri u = syncUri();
+            if (u == null) return "";
+            try (Cursor c = getContentResolver().query(u, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) {
+                if (c != null && c.moveToFirst()) return c.getString(0);
+            } catch (Exception ignored) {}
+            return "";
+        }
+
+        @JavascriptInterface
+        public void syncDisconnect() {
+            Uri u = syncUri();
+            if (u != null) {
+                try { getContentResolver().releasePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); }
+                catch (Exception ignored) {}
+            }
+            prefs().edit().remove(PREF_SYNC_URI).apply();
+        }
+
+        // ----- fingerprint / face unlock -----
+
+        @JavascriptInterface
+        public boolean biometricAvailable() { return BioHelper.available(MainActivity.this); }
+
+        @JavascriptInterface
+        public boolean biometricEnabled() { return BioHelper.enabled(MainActivity.this); }
+
+        @JavascriptInterface
+        public void biometricEnroll(String secret) {
+            main.post(() -> BioHelper.enroll(MainActivity.this, secret, getString(R.string.bio_enroll_title), getString(R.string.cancel),
+                    (r) -> js("window.__bioEnrolled && window.__bioEnrolled(" + (r != null) + ")")));
+        }
+
+        @JavascriptInterface
+        public void biometricUnlock() {
+            main.post(() -> BioHelper.unlock(MainActivity.this, getString(R.string.unlock_title), getString(R.string.cancel),
+                    (r) -> js("window.__bioResult && window.__bioResult(" + (r == null ? "null" : JSONObject.quote(r)) + ")")));
+        }
+
+        @JavascriptInterface
+        public void biometricDisable() { BioHelper.disable(MainActivity.this); }
 
         @JavascriptInterface
         public void copy(String text) {

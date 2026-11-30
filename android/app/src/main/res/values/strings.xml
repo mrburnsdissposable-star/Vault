@@ -13,4 +13,6 @@
     <string name="filling_for">Filling in for %1$s</string>
     <string name="saved_file">Backup saved.</string>
     <string name="save_failed">Could not save the file.</string>
+    <string name="bio_enroll_title">Turn on fingerprint unlock</string>
+    <string name="bio_button">Use fingerprint</string>
 </resources>

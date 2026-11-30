@@ -249,3 +249,29 @@ details.card[open] summary { margin-bottom: 8px; }
 .btn svg { width: 20px; height: 20px; flex-shrink: 0; }
 .field label.mode { display: flex; margin: 0; font-size: 15px; color: var(--text); font-weight: 400; }
 .field label.mode span { font-weight: 400; }
+
+.danger-box { background: var(--danger-soft) !important; color: var(--danger) !important; }
+
+/* Emergency sheet (shown on screen, printed on paper) */
+#print-root { display: none; }
+body.show-sheet #app, body.show-sheet .bottomnav, body.show-sheet .fab { display: none !important; }
+body.show-sheet #print-root { display: block; }
+.sheet { max-width: 720px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 24px) 20px 40px; background: var(--card); min-height: 100vh; }
+.sheet-head { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+.sheet-head .logo { width: 56px; height: 56px; margin: 0; }
+.sheet h1 { margin: 0; font-size: 26px; }
+.sheet h2 { font-size: 16px; margin: 22px 0 6px; }
+.sheet .big { font-size: 17px; word-break: break-all; }
+.sheet .line { border-bottom: 1.5px solid var(--text); height: 36px; }
+.sheet .small { font-size: 13px; color: var(--muted); }
+.sheet ol { padding-left: 22px; }
+.sheet ol li { margin-bottom: 6px; }
+.sheet-actions { display: flex; gap: 10px; margin-top: 24px; }
+@media print {
+  body { background: #fff !important; color: #000 !important; }
+  #app, #toast, #modal-root, .bottomnav, .fab, .sheet-actions { display: none !important; }
+  #print-root { display: block !important; }
+  .sheet { padding: 0; min-height: 0; background: #fff; color: #000; }
+  .sheet .small { color: #333; }
+  .sheet .line { border-color: #000; }
+}

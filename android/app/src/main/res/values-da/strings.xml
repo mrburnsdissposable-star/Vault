@@ -12,4 +12,6 @@
     <string name="filling_for">Udfylder for %1$s</string>
     <string name="saved_file">Backuppen er gemt.</string>
     <string name="save_failed">Filen kunne ikke gemmes.</string>
+    <string name="bio_enroll_title">Slå oplåsning med fingeraftryk til</string>
+    <string name="bio_button">Brug fingeraftryk</string>
 </resources>

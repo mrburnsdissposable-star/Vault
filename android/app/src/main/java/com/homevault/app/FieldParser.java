@@ -17,9 +17,14 @@ final class FieldParser {
     final List<AutofillId> passwordIds = new ArrayList<>();
     String webDomain = "";
     String packageName = "";
+    /** Values typed by the user (only filled when parsing a save request). */
+    String usernameValue = "";
+    String passwordValue = "";
 
     private final List<AutofillId> textIdsInOrder = new ArrayList<>();
+    private final List<String> textValuesInOrder = new ArrayList<>();
     private AutofillId firstPasswordPredecessor;
+    private String firstPasswordPredecessorValue = "";
 
     static FieldParser parse(AssistStructure structure) {
         FieldParser p = new FieldParser();
@@ -30,6 +35,7 @@ final class FieldParser {
         // A password field with no recognised username field: use the text field right before it.
         if (!p.passwordIds.isEmpty() && p.usernameIds.isEmpty() && p.firstPasswordPredecessor != null) {
             p.usernameIds.add(p.firstPasswordPredecessor);
+            if (p.usernameValue.isEmpty()) p.usernameValue = p.firstPasswordPredecessorValue;
         }
         return p;
     }
@@ -50,13 +56,21 @@ final class FieldParser {
         AutofillId id = node.getAutofillId();
         if (id != null && node.getAutofillType() == View.AUTOFILL_TYPE_TEXT && node.getVisibility() == View.VISIBLE) {
             int kind = classify(node);
+            String value = node.getAutofillValue() != null && node.getAutofillValue().isText()
+                    ? node.getAutofillValue().getTextValue().toString() : "";
             if (kind == 2) {
-                if (passwordIds.isEmpty() && !textIdsInOrder.isEmpty()) firstPasswordPredecessor = textIdsInOrder.get(textIdsInOrder.size() - 1);
+                if (passwordIds.isEmpty() && !textIdsInOrder.isEmpty()) {
+                    firstPasswordPredecessor = textIdsInOrder.get(textIdsInOrder.size() - 1);
+                    firstPasswordPredecessorValue = textValuesInOrder.get(textValuesInOrder.size() - 1);
+                }
                 passwordIds.add(id);
+                if (passwordValue.isEmpty()) passwordValue = value;
             } else if (kind == 1) {
                 usernameIds.add(id);
+                if (usernameValue.isEmpty()) usernameValue = value;
             } else if (kind == 0) {
                 textIdsInOrder.add(id);
+                textValuesInOrder.add(value);
             }
         }
         for (int i = 0; i < node.getChildCount(); i++) walk(node.getChildAt(i));

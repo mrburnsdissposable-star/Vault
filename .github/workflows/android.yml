@@ -1,4 +1,4 @@
-name: Android app
+name: Android app and extension
 
 on:
   push:
@@ -57,6 +57,13 @@ jobs:
             gradle --no-daemon assembleDebug
           fi
 
+      - name: Package browser extension
+        run: |
+          mkdir -p extension/app/icons
+          cp index.html app.js styles.css manifest.webmanifest extension/app/
+          cp icons/* extension/app/icons/
+          (cd extension && zip -qr ../Vault-extension.zip .)
+
       - name: Publish release
         if: steps.signing.outputs.signed == 'true'
         env:
@@ -64,7 +71,7 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk Vault.apk
           tag="android-v1.0.${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" Vault.apk \
+          gh release create "$tag" Vault.apk Vault-extension.zip \
             --title "Vault for Android 1.0.${GITHUB_RUN_NUMBER}" \
-            --notes "Install: download Vault.apk on your Android phone and open it. Your phone may ask you to allow installing apps from your browser or files app. Updates install over the old version and keep your vault." \
+            --notes "Android: download Vault.apk on your phone and open it. Updates install over the old version and keep your vault. PC: download Vault-extension.zip, unzip it, open chrome://extensions (or edge://extensions), turn on Developer mode and choose Load unpacked." \
             --latest

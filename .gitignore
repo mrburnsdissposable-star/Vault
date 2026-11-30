@@ -6,3 +6,4 @@ android/release.jks
 android/app/src/main/assets/www/
 *.jks
 *.keystore
+extension/app/
