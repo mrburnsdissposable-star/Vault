@@ -179,7 +179,7 @@ select { width: 100%; padding: 12px; border-radius: 10px; border: 1.5px solid va
 .gen-out {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 20px; word-break: break-all; padding: 16px; background: var(--bg); border-radius: 10px;
-  min-height: 64px; display: flex; align-items: center;
+  min-height: 64px; display: block; overflow-wrap: anywhere; line-height: 1.5; max-width: 100%;
 }
 .gen-out .d { color: #2563eb; } .gen-out .s { color: #db2777; }
 @media (prefers-color-scheme: dark) { .gen-out .d { color: #60a5fa; } .gen-out .s { color: #f472b6; } }
